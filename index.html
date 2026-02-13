@@ -1,0 +1,1500 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gym Command Center</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; font-family: 'Outfit', sans-serif; }
+
+    :root {
+      --bg-color: #0a0a0f;
+      --surface-color: #14141f;
+      --text-color: #e8e6f0;
+      --primary-color: #f97316;
+      --secondary-color: #6366f1;
+    }
+
+    .app-wrapper {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-color);
+      color: var(--text-color);
+      overflow: auto;
+    }
+
+    .glass-card {
+      background: var(--surface-color);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      backdrop-filter: blur(20px);
+    }
+
+    .glow-border {
+      position: relative;
+    }
+    .glow-border::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 17px;
+      background: linear-gradient(135deg, var(--primary-color), transparent 40%, transparent 60%, var(--secondary-color));
+      z-index: -1;
+      opacity: 0.4;
+    }
+
+    .stat-card {
+      background: var(--surface-color);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 20px;
+      transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.12);
+    }
+
+    .sidebar-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      background: transparent;
+      color: var(--text-color);
+      opacity: 0.6;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      width: 100%;
+      text-align: left;
+    }
+    .sidebar-btn:hover { opacity: 0.85; background: rgba(255,255,255,0.04); }
+    .sidebar-btn.active {
+      opacity: 1;
+      background: linear-gradient(135deg, rgba(249,115,22,0.15), rgba(99,102,241,0.1));
+      border: 1px solid rgba(249,115,22,0.2);
+    }
+
+    .table-row { transition: background 0.15s ease; }
+    .table-row:hover { background: rgba(255,255,255,0.03); }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-active { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .badge-expired { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .badge-pending { background: rgba(234,179,8,0.15); color: #eab308; }
+    .badge-monthly { background: rgba(99,102,241,0.15); color: #6366f1; }
+    .badge-yearly { background: rgba(249,115,22,0.15); color: #f97316; }
+    .badge-quarterly { background: rgba(6,182,212,0.15); color: #06b6d4; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-color), #ea580c);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      background: var(--secondary-color);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover { filter: brightness(1.1); }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: var(--text-color);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.15);
+      color: #ef4444;
+      border: 1px solid rgba(239,68,68,0.2);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
+
+    .form-input {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text-color);
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      width: 100%;
+      transition: border-color 0.2s ease;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+    .form-input::placeholder { color: rgba(232,230,240,0.3); }
+
+    select.form-input {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e8e6f0' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+    select.form-input option { background: #14141f; color: #e8e6f0; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+      background: var(--surface-color);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 28px;
+      width: 90%;
+      max-width: 520px;
+      max-height: 85%;
+      overflow-y: auto;
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s;
+      max-width: 340px;
+    }
+    .toast-success { background: rgba(34,197,94,0.2); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+    .toast-error { background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+    .toast-warning { background: rgba(234,179,8,0.2); color: #eab308; border: 1px solid rgba(234,179,8,0.3); }
+
+    @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+    .mini-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 40px;
+    }
+    .mini-bar {
+      width: 6px;
+      border-radius: 3px;
+      transition: height 0.5s ease;
+    }
+
+    .progress-ring {
+      transform: rotate(-90deg);
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      font-family: 'Outfit', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .calendar-cell {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 13px;
+      font-weight: 500;
+      position: relative;
+    }
+    .calendar-cell:hover { background: rgba(255,255,255,0.06); }
+    .calendar-cell.today { background: rgba(249,115,22,0.15); border: 1px solid rgba(249,115,22,0.3); }
+    .calendar-cell .event-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--secondary-color);
+      position: absolute;
+      bottom: 4px;
+    }
+
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.1);
+      border-top-color: var(--primary-color);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeInUp 0.4s ease forwards; }
+    .fade-in-1 { animation-delay: 0.05s; opacity: 0; }
+    .fade-in-2 { animation-delay: 0.1s; opacity: 0; }
+    .fade-in-3 { animation-delay: 0.15s; opacity: 0; }
+    .fade-in-4 { animation-delay: 0.2s; opacity: 0; }
+
+    .confirm-inline {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+    @media (max-width: 768px) {
+      .sidebar-desktop { display: none !important; }
+      .mobile-header { display: flex !important; }
+      .main-content { margin-left: 0 !important; }
+    }
+    @media (min-width: 769px) {
+      .mobile-header { display: none !important; }
+      .mobile-nav { display: none !important; }
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div class="app-wrapper" id="appWrapper">
+   <div class="toast-container" id="toastContainer"></div><!-- Mobile Header -->
+   <header class="mobile-header" style="display:none; align-items:center; justify-content:space-between; padding:16px 20px; background:var(--surface-color); border-bottom:1px solid rgba(255,255,255,0.06);">
+    <div style="display:flex;align-items:center;gap:10px;">
+     <svg width="28" height="28" viewbox="0 0 32 32">
+      <circle cx="16" cy="16" r="14" fill="var(--primary-color)" opacity="0.2" /><path d="M10 22V10h2v4h8v-4h2v12h-2v-6h-8v6z" fill="var(--primary-color)" stroke="var(--primary-color)" stroke-width="0.5" />
+     </svg><span id="mobileGymName" style="font-weight:700;font-size:16px;">Iron Pulse Gym</span>
+    </div><button onclick="toggleMobileNav()" style="background:none;border:none;color:var(--text-color);cursor:pointer;padding:4px;">
+     <svg width="24" height="24" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 12h18M3 6h18M3 18h18" />
+     </svg></button>
+   </header><!-- Mobile Nav -->
+   <nav class="mobile-nav" id="mobileNav" style="display:none;background:var(--surface-color);border-bottom:1px solid rgba(255,255,255,0.06);padding:8px 16px 16px;">
+    <div id="mobileNavBtns"></div>
+   </nav><!-- Sidebar -->
+   <aside class="sidebar-desktop" style="position:fixed;left:0;top:0;width:240px;height:100%;background:var(--surface-color);border-right:1px solid rgba(255,255,255,0.06);padding:24px 16px;overflow-y:auto;z-index:100;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+     <svg width="32" height="32" viewbox="0 0 32 32">
+      <circle cx="16" cy="16" r="14" fill="var(--primary-color)" opacity="0.2" /><path d="M10 22V10h2v4h8v-4h2v12h-2v-6h-8v6z" fill="var(--primary-color)" stroke="var(--primary-color)" stroke-width="0.5" />
+     </svg>
+     <div>
+      <div id="sidebarGymName" style="font-weight:800;font-size:15px;line-height:1.2;">
+       Iron Pulse Gym
+      </div>
+      <div id="sidebarTagline" style="font-size:10px;opacity:0.5;font-weight:500;letter-spacing:0.5px;text-transform:uppercase;">
+       Strength Redefined
+      </div>
+     </div>
+    </div>
+    <div style="height:1px;background:rgba(255,255,255,0.06);margin:16px 0;"></div>
+    <nav id="sidebarNav" role="navigation" aria-label="Main Navigation" style="display:flex;flex-direction:column;gap:2px;"></nav>
+    <div style="height:1px;background:rgba(255,255,255,0.06);margin:16px 0;"></div>
+    <div style="padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(249,115,22,0.08),rgba(99,102,241,0.08));border:1px solid rgba(255,255,255,0.04);">
+     <div style="font-size:11px;opacity:0.5;margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">
+      Records
+     </div>
+     <div id="sidebarRecordCount" style="font-size:22px;font-weight:800;font-family:'JetBrains Mono',monospace;">
+      0
+     </div>
+     <div style="font-size:10px;opacity:0.4;">
+      of 999 max
+     </div>
+    </div>
+   </aside><!-- Main Content -->
+   <main class="main-content" id="mainContent" role="main" style="margin-left:240px;padding:28px;min-height:100%;">
+    <div id="pageContent"></div>
+   </main><!-- Modal Container -->
+   <div id="modalContainer"></div>
+  </div>
+  <script>
+    // ========== APP STATE ==========
+    let allData = [];
+    let currentPage = 'dashboard';
+    let isLoading = false;
+
+    const defaultConfig = {
+      gym_name: 'Iron Pulse Gym',
+      tagline: 'Strength Redefined',
+      welcome_message: 'Welcome back, Admin!',
+      background_color: '#0a0a0f',
+      surface_color: '#14141f',
+      text_color: '#e8e6f0',
+      primary_color: '#f97316',
+      secondary_color: '#6366f1',
+      font_family: 'Outfit',
+      font_size: 14
+    };
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' },
+      { id: 'members', label: 'Members', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+      { id: 'staff', label: 'Staff', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+      { id: 'billing', label: 'Billing', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>' },
+      { id: 'classes', label: 'Classes', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
+      { id: 'attendance', label: 'Attendance', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' },
+      { id: 'workouts', label: 'Workouts & Diet', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>' },
+      { id: 'inventory', label: 'Inventory', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>' },
+      { id: 'reports', label: 'Reports', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>' }
+    ];
+
+    // ========== UTILITIES ==========
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function getByType(type) {
+      return allData.filter(d => d.type === type);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+      catch { return iso; }
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '—';
+      try { return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); }
+      catch { return iso; }
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+    }
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return Infinity;
+      const diff = new Date(dateStr) - new Date();
+      return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    }
+
+    function toggleMobileNav() {
+      const nav = document.getElementById('mobileNav');
+      nav.style.display = nav.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // ========== NAVIGATION ==========
+    function buildNav() {
+      const sidebar = document.getElementById('sidebarNav');
+      const mobileContainer = document.getElementById('mobileNavBtns');
+
+      sidebar.innerHTML = '';
+      mobileContainer.innerHTML = '';
+
+      NAV_ITEMS.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = `sidebar-btn ${currentPage === item.id ? 'active' : ''}`;
+        btn.innerHTML = `${item.icon}<span>${item.label}</span>`;
+        btn.setAttribute('aria-label', `Navigate to ${item.label}`);
+        btn.onclick = () => navigateTo(item.id);
+        sidebar.appendChild(btn);
+
+        const mBtn = btn.cloneNode(true);
+        mBtn.onclick = () => { navigateTo(item.id); document.getElementById('mobileNav').style.display = 'none'; };
+        mobileContainer.appendChild(mBtn);
+      });
+    }
+
+    function navigateTo(page) {
+      currentPage = page;
+      buildNav();
+      renderPage();
+    }
+
+    // ========== MODAL HELPERS ==========
+    function showModal(title, contentHTML) {
+      const container = document.getElementById('modalContainer');
+      container.innerHTML = `
+        <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+          <div class="modal-content fade-in">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+              <h2 style="font-size:18px;font-weight:700;">${title}</h2>
+              <button onclick="closeModal()" style="background:none;border:none;color:var(--text-color);cursor:pointer;opacity:0.5;font-size:20px;" aria-label="Close modal">&times;</button>
+            </div>
+            ${contentHTML}
+          </div>
+        </div>`;
+    }
+
+    function closeModal() {
+      document.getElementById('modalContainer').innerHTML = '';
+    }
+
+    // ========== FORM HELPERS ==========
+    function formField(label, id, type = 'text', options = null, value = '') {
+      const escapedVal = String(value || '').replace(/"/g, '&quot;');
+      if (options) {
+        const opts = options.map(o => `<option value="${o}" ${o === value ? 'selected' : ''}>${o}</option>`).join('');
+        return `<div style="margin-bottom:14px;">
+          <label for="${id}" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;opacity:0.6;text-transform:uppercase;letter-spacing:0.5px;">${label}</label>
+          <select class="form-input" id="${id}" name="${id}">${opts}</select>
+        </div>`;
+      }
+      return `<div style="margin-bottom:14px;">
+        <label for="${id}" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;opacity:0.6;text-transform:uppercase;letter-spacing:0.5px;">${label}</label>
+        <input class="form-input" type="${type}" id="${id}" name="${id}" value="${escapedVal}" placeholder="Enter ${label.toLowerCase()}">
+      </div>`;
+    }
+
+    // ========== PAGE RENDERERS ==========
+    function renderPage() {
+      const content = document.getElementById('pageContent');
+      switch (currentPage) {
+        case 'dashboard': renderDashboard(content); break;
+        case 'members': renderMembers(content); break;
+        case 'staff': renderStaff(content); break;
+        case 'billing': renderBilling(content); break;
+        case 'classes': renderClasses(content); break;
+        case 'attendance': renderAttendance(content); break;
+        case 'workouts': renderWorkouts(content); break;
+        case 'inventory': renderInventory(content); break;
+        case 'reports': renderReports(content); break;
+        default: renderDashboard(content);
+      }
+    }
+
+    // ========== DASHBOARD ==========
+    function renderDashboard(el) {
+      const members = getByType('member');
+      const staff = getByType('staff');
+      const payments = getByType('payment');
+      const classes = getByType('class');
+      const attendance = getByType('attendance');
+      const equipment = getByType('equipment');
+
+      const activeMembers = members.filter(m => m.status === 'Active').length;
+      const totalRevenue = payments.reduce((s, p) => s + (p.amount || 0), 0);
+      const todayCheckins = attendance.filter(a => {
+        if (!a.check_in_time) return false;
+        const d = new Date(a.check_in_time);
+        const today = new Date();
+        return d.toDateString() === today.toDateString();
+      }).length;
+
+      const expiringMembers = members.filter(m => {
+        const d = daysUntil(m.membership_expiry);
+        return d >= 0 && d <= 7;
+      });
+
+      const welcomeMsg = (window.elementSdk && window.elementSdk.config && window.elementSdk.config.welcome_message) || defaultConfig.welcome_message;
+
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="margin-bottom:28px;">
+            <h1 id="welcomeHeading" style="font-size:26px;font-weight:800;margin-bottom:4px;">${welcomeMsg}</h1>
+            <p style="opacity:0.5;font-size:14px;">Here's what's happening at your gym today</p>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px;">
+            <div class="stat-card fade-in fade-in-1">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div style="font-size:11px;opacity:0.5;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Total Members</div>
+                  <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;">${members.length}</div>
+                  <div style="font-size:12px;opacity:0.4;margin-top:2px;">${activeMembers} active</div>
+                </div>
+                <div style="width:40px;height:40px;border-radius:10px;background:rgba(99,102,241,0.15);display:flex;align-items:center;justify-content:center;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--secondary-color)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-card fade-in fade-in-2">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div style="font-size:11px;opacity:0.5;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Revenue</div>
+                  <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;">$${totalRevenue.toLocaleString()}</div>
+                  <div style="font-size:12px;opacity:0.4;margin-top:2px;">${payments.length} transactions</div>
+                </div>
+                <div style="width:40px;height:40px;border-radius:10px;background:rgba(34,197,94,0.15);display:flex;align-items:center;justify-content:center;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-card fade-in fade-in-3">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div style="font-size:11px;opacity:0.5;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Today's Check-ins</div>
+                  <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;">${todayCheckins}</div>
+                  <div style="font-size:12px;opacity:0.4;margin-top:2px;">visits today</div>
+                </div>
+                <div style="width:40px;height:40px;border-radius:10px;background:rgba(249,115,22,0.15);display:flex;align-items:center;justify-content:center;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-color)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-card fade-in fade-in-4">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div style="font-size:11px;opacity:0.5;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Staff</div>
+                  <div style="font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;">${staff.length}</div>
+                  <div style="font-size:12px;opacity:0.4;margin-top:2px;">${classes.length} active classes</div>
+                </div>
+                <div style="width:40px;height:40px;border-radius:10px;background:rgba(168,85,247,0.15);display:flex;align-items:center;justify-content:center;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+            ${expiringMembers.length > 0 ? `
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+                <span style="color:#eab308;">⚠️</span> Expiring Memberships
+              </h3>
+              ${expiringMembers.slice(0, 5).map(m => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                  <div>
+                    <div style="font-size:13px;font-weight:600;">${m.name || 'Unknown'}</div>
+                    <div style="font-size:11px;opacity:0.4;">${m.membership_type || 'Standard'}</div>
+                  </div>
+                  <div style="font-size:12px;color:#eab308;font-weight:600;">${daysUntil(m.membership_expiry)} days left</div>
+                </div>
+              `).join('')}
+            </div>` : ''}
+
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;">Membership Distribution</h3>
+              ${(() => {
+                const types = {};
+                members.forEach(m => { types[m.membership_type || 'Unknown'] = (types[m.membership_type || 'Unknown'] || 0) + 1; });
+                const total = members.length || 1;
+                return Object.entries(types).map(([type, count]) => `
+                  <div style="margin-bottom:10px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                      <span style="font-weight:500;">${type}</span>
+                      <span style="opacity:0.5;font-family:'JetBrains Mono',monospace;">${count}</span>
+                    </div>
+                    <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+                      <div style="height:100%;width:${(count/total*100)}%;background:linear-gradient(90deg,var(--primary-color),var(--secondary-color));border-radius:3px;transition:width 0.5s ease;"></div>
+                    </div>
+                  </div>
+                `).join('') || '<div style="font-size:13px;opacity:0.4;text-align:center;padding:20px;">No members yet</div>';
+              })()}
+            </div>
+
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;">Quick Actions</h3>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button class="btn-primary" onclick="navigateTo('members');setTimeout(()=>openMemberModal(),100)" style="font-size:12px;padding:12px;">+ Add Member</button>
+                <button class="btn-secondary" onclick="navigateTo('attendance');setTimeout(()=>openCheckInModal(),100)" style="font-size:12px;padding:12px;">Check In</button>
+                <button class="btn-ghost" onclick="navigateTo('billing');setTimeout(()=>openPaymentModal(),100)" style="font-size:12px;padding:12px;">+ Payment</button>
+                <button class="btn-ghost" onclick="navigateTo('classes');setTimeout(()=>openClassModal(),100)" style="font-size:12px;padding:12px;">+ Class</button>
+              </div>
+            </div>
+
+            ${equipment.filter(e => e.eq_status === 'Needs Repair' || (e.stock_qty !== undefined && e.stock_qty <= 5)).length > 0 ? `
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+                <span style="color:#ef4444;">🔧</span> Equipment Alerts
+              </h3>
+              ${equipment.filter(e => e.eq_status === 'Needs Repair' || (e.stock_qty !== undefined && e.stock_qty <= 5)).slice(0, 4).map(e => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                  <span style="font-size:13px;font-weight:500;">${e.equipment_name || e.name || 'Item'}</span>
+                  <span class="badge badge-expired">${e.eq_status === 'Needs Repair' ? 'Repair' : 'Low Stock: ' + e.stock_qty}</span>
+                </div>
+              `).join('')}
+            </div>` : ''}
+          </div>
+        </div>`;
+    }
+
+    // ========== MEMBERS ==========
+    function renderMembers(el) {
+      const members = getByType('member');
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">Members</h1>
+              <p style="opacity:0.5;font-size:13px;">${members.length} total members</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input class="form-input" type="text" id="memberSearch" placeholder="Search members..." style="width:200px;" oninput="filterMembers()">
+              <button class="btn-primary" onclick="openMemberModal()">+ Add Member</button>
+            </div>
+          </div>
+
+          <div class="glass-card" style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;" id="membersTable">
+              <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Name</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Contact</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Membership</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Expiry</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Status</th>
+                  <th style="text-align:right;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="membersBody"></tbody>
+            </table>
+            ${members.length === 0 ? '<div style="text-align:center;padding:40px;opacity:0.4;font-size:14px;">No members yet. Click "+ Add Member" to get started.</div>' : ''}
+          </div>
+        </div>`;
+      populateMemberRows(members);
+    }
+
+    function populateMemberRows(members) {
+      const tbody = document.getElementById('membersBody');
+      if (!tbody) return;
+      tbody.innerHTML = members.map(m => {
+        const days = daysUntil(m.membership_expiry);
+        const statusClass = m.status === 'Active' ? 'badge-active' : m.status === 'Expired' ? 'badge-expired' : 'badge-pending';
+        const typeClass = m.membership_type === 'Monthly' ? 'badge-monthly' : m.membership_type === 'Yearly' ? 'badge-yearly' : 'badge-quarterly';
+        return `<tr class="table-row" style="border-bottom:1px solid rgba(255,255,255,0.03);">
+          <td style="padding:12px 16px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--primary-color),var(--secondary-color));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:white;">${(m.name || '?')[0].toUpperCase()}</div>
+              <div>
+                <div style="font-weight:600;">${m.name || '—'}</div>
+                <div style="font-size:11px;opacity:0.4;">${m.email || ''}</div>
+              </div>
+            </div>
+          </td>
+          <td style="padding:12px 16px;"><span style="font-size:12px;opacity:0.6;">${m.phone || '—'}</span></td>
+          <td style="padding:12px 16px;"><span class="badge ${typeClass}">${m.membership_type || '—'}</span></td>
+          <td style="padding:12px 16px;">
+            <span style="font-size:12px;${days <= 7 && days >= 0 ? 'color:#eab308;font-weight:600;' : ''}">${formatDate(m.membership_expiry)}</span>
+            ${days <= 7 && days >= 0 ? `<div style="font-size:10px;color:#eab308;">${days} days left</div>` : ''}
+          </td>
+          <td style="padding:12px 16px;"><span class="badge ${statusClass}">${m.status || '—'}</span></td>
+          <td style="padding:12px 16px;text-align:right;">
+            <div style="display:flex;gap:6px;justify-content:flex-end;" id="memberActions_${m.__backendId}">
+              <button class="btn-ghost" style="padding:6px 10px;font-size:11px;" onclick="openMemberModal('${m.__backendId}')">Edit</button>
+              <button class="btn-danger" style="padding:6px 10px;font-size:11px;" onclick="confirmDeleteMember('${m.__backendId}')">Delete</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function filterMembers() {
+      const q = (document.getElementById('memberSearch')?.value || '').toLowerCase();
+      const members = getByType('member').filter(m => (m.name || '').toLowerCase().includes(q) || (m.email || '').toLowerCase().includes(q) || (m.phone || '').toLowerCase().includes(q));
+      populateMemberRows(members);
+    }
+
+    function openMemberModal(backendId) {
+      const member = backendId ? allData.find(d => d.__backendId === backendId) : null;
+      const title = member ? 'Edit Member' : 'Add New Member';
+      showModal(title, `
+        <form id="memberForm" onsubmit="saveMember(event, ${member ? `'${backendId}'` : 'null'})">
+          ${formField('Full Name', 'mName', 'text', null, member?.name)}
+          ${formField('Email', 'mEmail', 'email', null, member?.email)}
+          ${formField('Phone', 'mPhone', 'tel', null, member?.phone)}
+          ${formField('Membership Type', 'mType', 'text', ['Monthly', 'Quarterly', 'Yearly', 'Special Package'], member?.membership_type || 'Monthly')}
+          ${formField('Expiry Date', 'mExpiry', 'date', null, member?.membership_expiry ? member.membership_expiry.split('T')[0] : '')}
+          ${formField('Status', 'mStatus', 'text', ['Active', 'Expired', 'Frozen', 'Pending'], member?.status || 'Active')}
+          ${formField('Notes / Goals', 'mNotes', 'text', null, member?.notes)}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="memberSaveBtn">${member ? 'Update' : 'Add'} Member</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveMember(e, backendId) {
+      e.preventDefault();
+      const btn = document.getElementById('memberSaveBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+
+      const data = {
+        type: 'member',
+        name: document.getElementById('mName').value,
+        email: document.getElementById('mEmail').value,
+        phone: document.getElementById('mPhone').value,
+        membership_type: document.getElementById('mType').value,
+        membership_expiry: document.getElementById('mExpiry').value ? new Date(document.getElementById('mExpiry').value).toISOString() : '',
+        status: document.getElementById('mStatus').value,
+        notes: document.getElementById('mNotes').value,
+        created_at: new Date().toISOString()
+      };
+
+      let result;
+      if (backendId) {
+        const existing = allData.find(d => d.__backendId === backendId);
+        result = await window.dataSdk.update({ ...existing, ...data });
+      } else {
+        if (allData.length >= 999) { showToast('Maximum 999 records reached. Delete some first.', 'warning'); btn.disabled = false; btn.textContent = 'Add Member'; return; }
+        result = await window.dataSdk.create(data);
+      }
+
+      if (result.isOk) {
+        showToast(backendId ? 'Member updated!' : 'Member added!');
+        closeModal();
+      } else {
+        showToast('Failed to save member', 'error');
+        btn.disabled = false;
+        btn.textContent = backendId ? 'Update Member' : 'Add Member';
+      }
+    }
+
+    function confirmDeleteMember(backendId) {
+      const container = document.getElementById(`memberActions_${backendId}`);
+      if (!container) return;
+      container.innerHTML = `
+        <div class="confirm-inline">
+          <span style="font-size:11px;color:#ef4444;font-weight:600;">Delete?</span>
+          <button class="btn-danger" style="padding:4px 10px;font-size:11px;" onclick="deleteMember('${backendId}')">Yes</button>
+          <button class="btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="renderPage()">No</button>
+        </div>`;
+    }
+
+    async function deleteMember(backendId) {
+      const record = allData.find(d => d.__backendId === backendId);
+      if (!record) return;
+      const result = await window.dataSdk.delete(record);
+      if (result.isOk) showToast('Member deleted');
+      else showToast('Failed to delete', 'error');
+    }
+
+    // ========== STAFF ==========
+    function renderStaff(el) {
+      const staff = getByType('staff');
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">Staff Management</h1>
+              <p style="opacity:0.5;font-size:13px;">${staff.length} staff members</p>
+            </div>
+            <button class="btn-primary" onclick="openStaffModal()">+ Add Staff</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;" id="staffGrid">
+            ${staff.length === 0 ? '<div style="grid-column:1/-1;text-align:center;padding:40px;opacity:0.4;font-size:14px;">No staff yet. Click "+ Add Staff" to begin.</div>' : ''}
+            ${staff.map(s => `
+              <div class="glass-card glow-border" style="padding:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--secondary-color),var(--primary-color));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:white;">${(s.name || '?')[0].toUpperCase()}</div>
+                    <div>
+                      <div style="font-weight:700;font-size:15px;">${s.name || '—'}</div>
+                      <div style="font-size:11px;opacity:0.5;">${s.email || ''}</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+                  <span class="badge badge-monthly">${s.role || '—'}</span>
+                  <span class="badge badge-active">${s.shift || '—'}</span>
+                </div>
+                ${s.phone ? `<div style="font-size:12px;opacity:0.5;margin-bottom:8px;">📞 ${s.phone}</div>` : ''}
+                ${s.notes ? `<div style="font-size:12px;opacity:0.4;font-style:italic;">${s.notes}</div>` : ''}
+                <div style="display:flex;gap:6px;margin-top:14px;" id="staffActions_${s.__backendId}">
+                  <button class="btn-ghost" style="padding:6px 12px;font-size:11px;flex:1;" onclick="openStaffModal('${s.__backendId}')">Edit</button>
+                  <button class="btn-danger" style="padding:6px 12px;font-size:11px;" onclick="confirmDeleteRecord('staffActions_${s.__backendId}','${s.__backendId}')">Delete</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    function openStaffModal(backendId) {
+      const staff = backendId ? allData.find(d => d.__backendId === backendId) : null;
+      showModal(staff ? 'Edit Staff' : 'Add Staff', `
+        <form id="staffForm" onsubmit="saveStaff(event, ${staff ? `'${backendId}'` : 'null'})">
+          ${formField('Full Name', 'sName', 'text', null, staff?.name)}
+          ${formField('Email', 'sEmail', 'email', null, staff?.email)}
+          ${formField('Phone', 'sPhone', 'tel', null, staff?.phone)}
+          ${formField('Role', 'sRole', 'text', ['Trainer', 'Receptionist', 'Manager', 'Maintenance', 'Nutritionist'], staff?.role || 'Trainer')}
+          ${formField('Shift', 'sShift', 'text', ['Morning (6AM-2PM)', 'Afternoon (2PM-10PM)', 'Night (10PM-6AM)', 'Flexible'], staff?.shift || 'Morning (6AM-2PM)')}
+          ${formField('Notes', 'sNotes', 'text', null, staff?.notes)}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="staffSaveBtn">${staff ? 'Update' : 'Add'} Staff</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveStaff(e, backendId) {
+      e.preventDefault();
+      const btn = document.getElementById('staffSaveBtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      const data = { type: 'staff', name: document.getElementById('sName').value, email: document.getElementById('sEmail').value, phone: document.getElementById('sPhone').value, role: document.getElementById('sRole').value, shift: document.getElementById('sShift').value, notes: document.getElementById('sNotes').value, created_at: new Date().toISOString() };
+      let result;
+      if (backendId) { const existing = allData.find(d => d.__backendId === backendId); result = await window.dataSdk.update({ ...existing, ...data }); }
+      else { if (allData.length >= 999) { showToast('Record limit reached', 'warning'); btn.disabled = false; btn.textContent = 'Add Staff'; return; } result = await window.dataSdk.create(data); }
+      if (result.isOk) { showToast(backendId ? 'Staff updated!' : 'Staff added!'); closeModal(); } else { showToast('Failed to save', 'error'); btn.disabled = false; btn.textContent = backendId ? 'Update' : 'Add'; }
+    }
+
+    // ========== BILLING ==========
+    function renderBilling(el) {
+      const payments = getByType('payment');
+      const total = payments.reduce((s, p) => s + (p.amount || 0), 0);
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">Billing & Payments</h1>
+              <p style="opacity:0.5;font-size:13px;">Total: $${total.toLocaleString()} from ${payments.length} payments</p>
+            </div>
+            <button class="btn-primary" onclick="openPaymentModal()">+ Record Payment</button>
+          </div>
+          <div class="glass-card" style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Member</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Amount</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Method</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Date</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Notes</th>
+                  <th style="text-align:right;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${payments.map(p => `
+                  <tr class="table-row" style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                    <td style="padding:12px 16px;font-weight:600;">${p.name || '—'}</td>
+                    <td style="padding:12px 16px;font-family:'JetBrains Mono',monospace;font-weight:700;color:#22c55e;">$${(p.amount || 0).toLocaleString()}</td>
+                    <td style="padding:12px 16px;"><span class="badge badge-quarterly">${p.payment_method || '—'}</span></td>
+                    <td style="padding:12px 16px;opacity:0.6;">${formatDate(p.payment_date)}</td>
+                    <td style="padding:12px 16px;opacity:0.5;font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.notes || ''}</td>
+                    <td style="padding:12px 16px;text-align:right;"><div id="payActions_${p.__backendId}"><button class="btn-danger" style="padding:4px 10px;font-size:11px;" onclick="confirmDeleteRecord('payActions_${p.__backendId}','${p.__backendId}')">Delete</button></div></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            ${payments.length === 0 ? '<div style="text-align:center;padding:40px;opacity:0.4;font-size:14px;">No payments recorded yet.</div>' : ''}
+          </div>
+        </div>`;
+    }
+
+    function openPaymentModal() {
+      const members = getByType('member');
+      const memberOpts = members.map(m => m.name).filter(Boolean);
+      showModal('Record Payment', `
+        <form id="paymentForm" onsubmit="savePayment(event)">
+          ${memberOpts.length > 0 ? formField('Member', 'pName', 'text', memberOpts) : formField('Member Name', 'pName', 'text')}
+          ${formField('Amount ($)', 'pAmount', 'number')}
+          ${formField('Payment Method', 'pMethod', 'text', ['Cash', 'Credit Card', 'Debit Card', 'UPI', 'Mobile Wallet', 'Bank Transfer'], 'Cash')}
+          ${formField('Date', 'pDate', 'date')}
+          ${formField('Notes', 'pNotes', 'text')}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="paySaveBtn">Record Payment</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function savePayment(e) {
+      e.preventDefault();
+      const btn = document.getElementById('paySaveBtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      if (allData.length >= 999) { showToast('Record limit reached', 'warning'); btn.disabled = false; btn.textContent = 'Record Payment'; return; }
+      const result = await window.dataSdk.create({
+        type: 'payment', name: document.getElementById('pName').value,
+        amount: parseFloat(document.getElementById('pAmount').value) || 0,
+        payment_method: document.getElementById('pMethod').value,
+        payment_date: document.getElementById('pDate').value ? new Date(document.getElementById('pDate').value).toISOString() : new Date().toISOString(),
+        notes: document.getElementById('pNotes').value, created_at: new Date().toISOString()
+      });
+      if (result.isOk) { showToast('Payment recorded!'); closeModal(); } else { showToast('Failed to save', 'error'); btn.disabled = false; btn.textContent = 'Record Payment'; }
+    }
+
+    // ========== CLASSES ==========
+    function renderClasses(el) {
+      const classes = getByType('class');
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">Class Schedule</h1>
+              <p style="opacity:0.5;font-size:13px;">${classes.length} classes scheduled</p>
+            </div>
+            <button class="btn-primary" onclick="openClassModal()">+ Add Class</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+            ${classes.length === 0 ? '<div style="grid-column:1/-1;text-align:center;padding:40px;opacity:0.4;font-size:14px;">No classes scheduled yet.</div>' : ''}
+            ${classes.map(c => {
+              const cap = c.capacity || 20;
+              const enrolled = c.enrolled || 0;
+              const pct = Math.min((enrolled / cap) * 100, 100);
+              const full = enrolled >= cap;
+              return `
+              <div class="glass-card" style="padding:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+                  <div>
+                    <div style="font-weight:700;font-size:16px;">${c.class_name || '—'}</div>
+                    <div style="font-size:12px;opacity:0.5;margin-top:2px;">${c.class_time || '—'}</div>
+                  </div>
+                  ${full ? '<span class="badge badge-expired">FULL</span>' : '<span class="badge badge-active">Open</span>'}
+                </div>
+                <div style="font-size:12px;opacity:0.6;margin-bottom:10px;">🏋️ Trainer: ${c.trainer || '—'}</div>
+                <div style="margin-bottom:8px;">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+                    <span style="opacity:0.5;">Enrolled</span>
+                    <span style="font-family:'JetBrains Mono',monospace;">${enrolled}/${cap}</span>
+                  </div>
+                  <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+                    <div style="height:100%;width:${pct}%;background:${full ? '#ef4444' : 'var(--secondary-color)'};border-radius:3px;transition:width 0.3s;"></div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;margin-top:12px;" id="classActions_${c.__backendId}">
+                  <button class="btn-ghost" style="padding:6px 12px;font-size:11px;flex:1;" onclick="openClassModal('${c.__backendId}')">Edit</button>
+                  <button class="btn-danger" style="padding:6px 10px;font-size:11px;" onclick="confirmDeleteRecord('classActions_${c.__backendId}','${c.__backendId}')">Delete</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function openClassModal(backendId) {
+      const cls = backendId ? allData.find(d => d.__backendId === backendId) : null;
+      const trainers = getByType('staff').filter(s => s.role === 'Trainer').map(s => s.name);
+      showModal(cls ? 'Edit Class' : 'Add Class', `
+        <form id="classForm" onsubmit="saveClass(event, ${cls ? `'${backendId}'` : 'null'})">
+          ${formField('Class Name', 'cName', 'text', ['Yoga', 'Zumba', 'HIIT', 'CrossFit', 'Pilates', 'Spin', 'Boxing', 'Strength Training', 'Stretching', 'Other'], cls?.class_name || 'Yoga')}
+          ${formField('Schedule / Time', 'cTime', 'text', null, cls?.class_time)}
+          ${trainers.length > 0 ? formField('Trainer', 'cTrainer', 'text', trainers, cls?.trainer) : formField('Trainer', 'cTrainer', 'text', null, cls?.trainer)}
+          ${formField('Capacity', 'cCapacity', 'number', null, cls?.capacity || 20)}
+          ${formField('Enrolled', 'cEnrolled', 'number', null, cls?.enrolled || 0)}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="classSaveBtn">${cls ? 'Update' : 'Add'} Class</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveClass(e, backendId) {
+      e.preventDefault();
+      const btn = document.getElementById('classSaveBtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      const data = { type: 'class', class_name: document.getElementById('cName').value, class_time: document.getElementById('cTime').value, trainer: document.getElementById('cTrainer').value, capacity: parseInt(document.getElementById('cCapacity').value) || 20, enrolled: parseInt(document.getElementById('cEnrolled').value) || 0, created_at: new Date().toISOString() };
+      let result;
+      if (backendId) { const existing = allData.find(d => d.__backendId === backendId); result = await window.dataSdk.update({ ...existing, ...data }); }
+      else { if (allData.length >= 999) { showToast('Record limit reached', 'warning'); btn.disabled = false; btn.textContent = 'Add Class'; return; } result = await window.dataSdk.create(data); }
+      if (result.isOk) { showToast(backendId ? 'Class updated!' : 'Class added!'); closeModal(); } else { showToast('Failed to save', 'error'); btn.disabled = false; }
+    }
+
+    // ========== ATTENDANCE ==========
+    function renderAttendance(el) {
+      const attendance = getByType('attendance');
+      const today = new Date().toDateString();
+      const todayRecords = attendance.filter(a => a.check_in_time && new Date(a.check_in_time).toDateString() === today);
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">Attendance</h1>
+              <p style="opacity:0.5;font-size:13px;">${todayRecords.length} check-ins today · ${attendance.length} total records</p>
+            </div>
+            <button class="btn-primary" onclick="openCheckInModal()">+ Check In</button>
+          </div>
+          <div class="glass-card" style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Member</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Check In</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Check Out</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Status</th>
+                  <th style="text-align:right;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${attendance.sort((a, b) => new Date(b.check_in_time || 0) - new Date(a.check_in_time || 0)).map(a => `
+                  <tr class="table-row" style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                    <td style="padding:12px 16px;font-weight:600;">${a.name || '—'}</td>
+                    <td style="padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;">${formatTime(a.check_in_time)}</td>
+                    <td style="padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;">${a.check_out_time ? formatTime(a.check_out_time) : '<span style="opacity:0.3;">—</span>'}</td>
+                    <td style="padding:12px 16px;">${a.check_out_time ? '<span class="badge badge-active">Complete</span>' : '<span class="badge badge-pending">In Gym</span>'}</td>
+                    <td style="padding:12px 16px;text-align:right;">
+                      <div style="display:flex;gap:6px;justify-content:flex-end;" id="attActions_${a.__backendId}">
+                        ${!a.check_out_time ? `<button class="btn-secondary" style="padding:4px 12px;font-size:11px;" onclick="checkOut('${a.__backendId}')">Check Out</button>` : ''}
+                        <button class="btn-danger" style="padding:4px 10px;font-size:11px;" onclick="confirmDeleteRecord('attActions_${a.__backendId}','${a.__backendId}')">Del</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            ${attendance.length === 0 ? '<div style="text-align:center;padding:40px;opacity:0.4;font-size:14px;">No attendance records yet.</div>' : ''}
+          </div>
+        </div>`;
+    }
+
+    function openCheckInModal() {
+      const members = getByType('member').filter(m => m.status === 'Active');
+      showModal('Member Check In', `
+        <form id="checkInForm" onsubmit="saveCheckIn(event)">
+          ${members.length > 0 ? formField('Member', 'ciName', 'text', members.map(m => m.name)) : formField('Member Name', 'ciName', 'text')}
+          ${formField('Notes', 'ciNotes', 'text')}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="ciSaveBtn">Check In</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveCheckIn(e) {
+      e.preventDefault();
+      const btn = document.getElementById('ciSaveBtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      if (allData.length >= 999) { showToast('Record limit reached', 'warning'); btn.disabled = false; btn.textContent = 'Check In'; return; }
+      const result = await window.dataSdk.create({ type: 'attendance', name: document.getElementById('ciName').value, check_in_time: new Date().toISOString(), check_out_time: '', notes: document.getElementById('ciNotes').value, created_at: new Date().toISOString() });
+      if (result.isOk) { showToast('Checked in!'); closeModal(); } else { showToast('Failed', 'error'); btn.disabled = false; btn.textContent = 'Check In'; }
+    }
+
+    async function checkOut(backendId) {
+      const record = allData.find(d => d.__backendId === backendId);
+      if (!record) return;
+      const result = await window.dataSdk.update({ ...record, check_out_time: new Date().toISOString() });
+      if (result.isOk) showToast('Checked out!');
+      else showToast('Failed', 'error');
+    }
+
+    // ========== WORKOUTS & DIET ==========
+    function renderWorkouts(el) {
+      const plans = getByType('workout');
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">Workouts & Diet Plans</h1>
+              <p style="opacity:0.5;font-size:13px;">${plans.length} plans assigned</p>
+            </div>
+            <button class="btn-primary" onclick="openWorkoutModal()">+ Assign Plan</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;">
+            ${plans.length === 0 ? '<div style="grid-column:1/-1;text-align:center;padding:40px;opacity:0.4;font-size:14px;">No plans assigned yet.</div>' : ''}
+            ${plans.map(p => `
+              <div class="glass-card" style="padding:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+                  <div style="font-weight:700;font-size:16px;">${p.name || '—'}</div>
+                  <div style="display:flex;gap:4px;" id="workoutActions_${p.__backendId}">
+                    <button class="btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="openWorkoutModal('${p.__backendId}')">Edit</button>
+                    <button class="btn-danger" style="padding:4px 8px;font-size:11px;" onclick="confirmDeleteRecord('workoutActions_${p.__backendId}','${p.__backendId}')">Del</button>
+                  </div>
+                </div>
+                ${p.workout_plan ? `<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">💪 Workout Plan</div><div style="font-size:13px;opacity:0.7;line-height:1.5;background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;">${p.workout_plan}</div></div>` : ''}
+                ${p.diet_plan ? `<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">🥗 Diet Plan</div><div style="font-size:13px;opacity:0.7;line-height:1.5;background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;">${p.diet_plan}</div></div>` : ''}
+                <div style="display:flex;gap:16px;margin-top:12px;">
+                  ${p.weight ? `<div style="text-align:center;"><div style="font-size:18px;font-weight:800;font-family:'JetBrains Mono',monospace;">${p.weight}</div><div style="font-size:10px;opacity:0.4;">kg</div></div>` : ''}
+                  ${p.bmi ? `<div style="text-align:center;"><div style="font-size:18px;font-weight:800;font-family:'JetBrains Mono',monospace;">${p.bmi}</div><div style="font-size:10px;opacity:0.4;">BMI</div></div>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    function openWorkoutModal(backendId) {
+      const plan = backendId ? allData.find(d => d.__backendId === backendId) : null;
+      const members = getByType('member').map(m => m.name).filter(Boolean);
+      showModal(plan ? 'Edit Plan' : 'Assign Plan', `
+        <form id="workoutForm" onsubmit="saveWorkout(event, ${plan ? `'${backendId}'` : 'null'})">
+          ${members.length > 0 ? formField('Member', 'wName', 'text', members, plan?.name) : formField('Member Name', 'wName', 'text', null, plan?.name)}
+          ${formField('Workout Plan', 'wPlan', 'text', null, plan?.workout_plan)}
+          ${formField('Diet Plan', 'wDiet', 'text', null, plan?.diet_plan)}
+          ${formField('Weight (kg)', 'wWeight', 'number', null, plan?.weight)}
+          ${formField('BMI', 'wBmi', 'number', null, plan?.bmi)}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="wSaveBtn">${plan ? 'Update' : 'Assign'}</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveWorkout(e, backendId) {
+      e.preventDefault();
+      const btn = document.getElementById('wSaveBtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      const data = { type: 'workout', name: document.getElementById('wName').value, workout_plan: document.getElementById('wPlan').value, diet_plan: document.getElementById('wDiet').value, weight: parseFloat(document.getElementById('wWeight').value) || 0, bmi: parseFloat(document.getElementById('wBmi').value) || 0, created_at: new Date().toISOString() };
+      let result;
+      if (backendId) { const existing = allData.find(d => d.__backendId === backendId); result = await window.dataSdk.update({ ...existing, ...data }); }
+      else { if (allData.length >= 999) { showToast('Record limit reached', 'warning'); btn.disabled = false; return; } result = await window.dataSdk.create(data); }
+      if (result.isOk) { showToast('Plan saved!'); closeModal(); } else { showToast('Failed to save', 'error'); btn.disabled = false; }
+    }
+
+    // ========== INVENTORY ==========
+    function renderInventory(el) {
+      const items = getByType('equipment');
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-size:22px;font-weight:800;">Inventory</h1>
+              <p style="opacity:0.5;font-size:13px;">${items.length} items tracked</p>
+            </div>
+            <button class="btn-primary" onclick="openInventoryModal()">+ Add Item</button>
+          </div>
+          <div class="glass-card" style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Item</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Status</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Qty</th>
+                  <th style="text-align:left;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Notes</th>
+                  <th style="text-align:right;padding:14px 16px;font-size:11px;font-weight:600;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(i => {
+                  const statusClass = i.eq_status === 'Available' ? 'badge-active' : i.eq_status === 'Needs Repair' ? 'badge-expired' : 'badge-pending';
+                  const lowStock = i.stock_qty !== undefined && i.stock_qty <= 5;
+                  return `
+                  <tr class="table-row" style="border-bottom:1px solid rgba(255,255,255,0.03);">
+                    <td style="padding:12px 16px;font-weight:600;">${i.equipment_name || i.name || '—'}</td>
+                    <td style="padding:12px 16px;"><span class="badge ${statusClass}">${i.eq_status || '—'}</span></td>
+                    <td style="padding:12px 16px;font-family:'JetBrains Mono',monospace;${lowStock ? 'color:#ef4444;font-weight:700;' : ''}">${i.stock_qty !== undefined ? i.stock_qty : '—'} ${lowStock ? '⚠️' : ''}</td>
+                    <td style="padding:12px 16px;opacity:0.5;font-size:12px;">${i.notes || ''}</td>
+                    <td style="padding:12px 16px;text-align:right;">
+                      <div style="display:flex;gap:6px;justify-content:flex-end;" id="invActions_${i.__backendId}">
+                        <button class="btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="openInventoryModal('${i.__backendId}')">Edit</button>
+                        <button class="btn-danger" style="padding:4px 8px;font-size:11px;" onclick="confirmDeleteRecord('invActions_${i.__backendId}','${i.__backendId}')">Del</button>
+                      </div>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+            ${items.length === 0 ? '<div style="text-align:center;padding:40px;opacity:0.4;font-size:14px;">No inventory items yet.</div>' : ''}
+          </div>
+        </div>`;
+    }
+
+    function openInventoryModal(backendId) {
+      const item = backendId ? allData.find(d => d.__backendId === backendId) : null;
+      showModal(item ? 'Edit Item' : 'Add Inventory Item', `
+        <form id="invForm" onsubmit="saveInventory(event, ${item ? `'${backendId}'` : 'null'})">
+          ${formField('Item Name', 'iName', 'text', null, item?.equipment_name || item?.name)}
+          ${formField('Status', 'iStatus', 'text', ['Available', 'In Use', 'Needs Repair', 'Out of Stock'], item?.eq_status || 'Available')}
+          ${formField('Quantity', 'iQty', 'number', null, item?.stock_qty)}
+          ${formField('Notes', 'iNotes', 'text', null, item?.notes)}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" id="invSaveBtn">${item ? 'Update' : 'Add'} Item</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function saveInventory(e, backendId) {
+      e.preventDefault();
+      const btn = document.getElementById('invSaveBtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      const data = { type: 'equipment', equipment_name: document.getElementById('iName').value, eq_status: document.getElementById('iStatus').value, stock_qty: parseInt(document.getElementById('iQty').value) || 0, notes: document.getElementById('iNotes').value, created_at: new Date().toISOString() };
+      let result;
+      if (backendId) { const existing = allData.find(d => d.__backendId === backendId); result = await window.dataSdk.update({ ...existing, ...data }); }
+      else { if (allData.length >= 999) { showToast('Record limit reached', 'warning'); btn.disabled = false; return; } result = await window.dataSdk.create(data); }
+      if (result.isOk) { showToast('Inventory saved!'); closeModal(); } else { showToast('Failed to save', 'error'); btn.disabled = false; }
+    }
+
+    // ========== REPORTS ==========
+    function renderReports(el) {
+      const members = getByType('member');
+      const payments = getByType('payment');
+      const attendance = getByType('attendance');
+      const classes = getByType('class');
+      const equipment = getByType('equipment');
+      const staff = getByType('staff');
+
+      const totalRevenue = payments.reduce((s, p) => s + (p.amount || 0), 0);
+      const activeMembers = members.filter(m => m.status === 'Active').length;
+      const avgRevPerMember = members.length ? (totalRevenue / members.length).toFixed(2) : 0;
+
+      // Membership type breakdown
+      const typeBreakdown = {};
+      members.forEach(m => { typeBreakdown[m.membership_type || 'Unknown'] = (typeBreakdown[m.membership_type || 'Unknown'] || 0) + 1; });
+
+      // Payment method breakdown
+      const methodBreakdown = {};
+      payments.forEach(p => { methodBreakdown[p.payment_method || 'Unknown'] = (methodBreakdown[p.payment_method || 'Unknown'] || 0) + (p.amount || 0); });
+
+      // Equipment status
+      const eqStatus = {};
+      equipment.forEach(eq => { eqStatus[eq.eq_status || 'Unknown'] = (eqStatus[eq.eq_status || 'Unknown'] || 0) + 1; });
+
+      el.innerHTML = `
+        <div class="fade-in">
+          <div style="margin-bottom:24px;">
+            <h1 style="font-size:22px;font-weight:800;">Reports & Analytics</h1>
+            <p style="opacity:0.5;font-size:13px;">Overview of your gym performance</p>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;">
+            <div class="stat-card" style="text-align:center;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--primary-color);">$${totalRevenue.toLocaleString()}</div>
+              <div style="font-size:11px;opacity:0.5;margin-top:4px;">Total Revenue</div>
+            </div>
+            <div class="stat-card" style="text-align:center;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--secondary-color);">${activeMembers}/${members.length}</div>
+              <div style="font-size:11px;opacity:0.5;margin-top:4px;">Active / Total</div>
+            </div>
+            <div class="stat-card" style="text-align:center;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:#22c55e;">$${avgRevPerMember}</div>
+              <div style="font-size:11px;opacity:0.5;margin-top:4px;">Avg Rev/Member</div>
+            </div>
+            <div class="stat-card" style="text-align:center;">
+              <div style="font-size:24px;font-weight:800;font-family:'JetBrains Mono',monospace;color:#a855f7;">${attendance.length}</div>
+              <div style="font-size:11px;opacity:0.5;margin-top:4px;">Total Check-ins</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:16px;">Membership Types</h3>
+              ${Object.entries(typeBreakdown).map(([type, count]) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                  <span style="font-size:13px;">${type}</span>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div style="width:80px;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+                      <div style="height:100%;width:${(count / (members.length || 1)) * 100}%;background:var(--primary-color);border-radius:3px;"></div>
+                    </div>
+                    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;min-width:24px;text-align:right;">${count}</span>
+                  </div>
+                </div>
+              `).join('') || '<div style="text-align:center;padding:20px;opacity:0.4;font-size:13px;">No data yet</div>'}
+            </div>
+
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:16px;">Revenue by Payment Method</h3>
+              ${Object.entries(methodBreakdown).map(([method, amount]) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                  <span style="font-size:13px;">${method}</span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:#22c55e;">$${amount.toLocaleString()}</span>
+                </div>
+              `).join('') || '<div style="text-align:center;padding:20px;opacity:0.4;font-size:13px;">No payment data yet</div>'}
+            </div>
+
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:16px;">Equipment Status</h3>
+              ${Object.entries(eqStatus).map(([status, count]) => {
+                const color = status === 'Available' ? '#22c55e' : status === 'Needs Repair' ? '#ef4444' : '#eab308';
+                return `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:8px;height:8px;border-radius:50%;background:${color};"></div>
+                    <span style="font-size:13px;">${status}</span>
+                  </div>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">${count}</span>
+                </div>`;
+              }).join('') || '<div style="text-align:center;padding:20px;opacity:0.4;font-size:13px;">No equipment data yet</div>'}
+            </div>
+
+            <div class="glass-card" style="padding:20px;">
+              <h3 style="font-size:14px;font-weight:700;margin-bottom:16px;">Staff Summary</h3>
+              ${(() => {
+                const roles = {};
+                staff.forEach(s => { roles[s.role || 'Unknown'] = (roles[s.role || 'Unknown'] || 0) + 1; });
+                return Object.entries(roles).map(([role, count]) => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                    <span style="font-size:13px;">${role}</span>
+                    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;">${count}</span>
+                  </div>
+                `).join('') || '<div style="text-align:center;padding:20px;opacity:0.4;font-size:13px;">No staff data yet</div>';
+              })()}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ========== GENERIC DELETE ==========
+    function confirmDeleteRecord(containerId, backendId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = `
+        <div class="confirm-inline">
+          <span style="font-size:11px;color:#ef4444;font-weight:600;">Delete?</span>
+          <button class="btn-danger" style="padding:4px 10px;font-size:11px;" onclick="doDelete('${backendId}')">Yes</button>
+          <button class="btn-ghost" style="padding:4px 10px;font-size:11px;" onclick="renderPage()">No</button>
+        </div>`;
+    }
+
+    async function doDelete(backendId) {
+      const record = allData.find(d => d.__backendId === backendId);
+      if (!record) return;
+      const result = await window.dataSdk.delete(record);
+      if (result.isOk) showToast('Deleted successfully');
+      else showToast('Failed to delete', 'error');
+    }
+
+    // ========== DATA SDK ==========
+    const dataHandler = {
+      onDataChanged(data) {
+        allData = data;
+        document.getElementById('sidebarRecordCount').textContent = data.length;
+        renderPage();
+      }
+    };
+
+    // ========== ELEMENT SDK ==========
+    function applyConfig(config) {
+      const root = document.documentElement;
+      root.style.setProperty('--bg-color', config.background_color || defaultConfig.background_color);
+      root.style.setProperty('--surface-color', config.surface_color || defaultConfig.surface_color);
+      root.style.setProperty('--text-color', config.text_color || defaultConfig.text_color);
+      root.style.setProperty('--primary-color', config.primary_color || defaultConfig.primary_color);
+      root.style.setProperty('--secondary-color', config.secondary_color || defaultConfig.secondary_color);
+
+      const wrapper = document.getElementById('appWrapper');
+      if (wrapper) {
+        wrapper.style.background = config.background_color || defaultConfig.background_color;
+        wrapper.style.color = config.text_color || defaultConfig.text_color;
+      }
+
+      const font = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      document.body.style.fontFamily = `${font}, Outfit, sans-serif`;
+      document.body.style.fontSize = `${baseSize}px`;
+
+      const gymName = config.gym_name || defaultConfig.gym_name;
+      const tagline = config.tagline || defaultConfig.tagline;
+
+      const sidebarName = document.getElementById('sidebarGymName');
+      if (sidebarName) sidebarName.textContent = gymName;
+      const sidebarTag = document.getElementById('sidebarTagline');
+      if (sidebarTag) sidebarTag.textContent = tagline;
+      const mobileName = document.getElementById('mobileGymName');
+      if (mobileName) mobileName.textContent = gymName;
+
+      const welcomeH = document.getElementById('welcomeHeading');
+      if (welcomeH) welcomeH.textContent = config.welcome_message || defaultConfig.welcome_message;
+
+      // Apply font to key elements
+      document.querySelectorAll('h1, h2, h3').forEach(h => {
+        h.style.fontFamily = `${font}, Outfit, sans-serif`;
+      });
+    }
+
+    // Initialize
+    (async function init() {
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            applyConfig(config);
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+              { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+              { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+              { get: () => config.primary_color || defaultConfig.primary_color, set: (v) => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+              { get: () => config.secondary_color || defaultConfig.secondary_color, set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); } }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ['gym_name', config.gym_name || defaultConfig.gym_name],
+            ['tagline', config.tagline || defaultConfig.tagline],
+            ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+          ])
+        });
+      }
+
+      buildNav();
+      applyConfig(defaultConfig);
+
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          showToast('Failed to connect to data storage', 'error');
+          renderPage();
+        }
+      } else {
+        renderPage();
+      }
+    })();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cd5a53a908c4365',t:'MTc3MDk5OTU1MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
